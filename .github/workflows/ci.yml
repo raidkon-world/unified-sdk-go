@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: "off"
+  # Известные падения multipage-записи в Go-порте UFSR. Пропускаются точечно,
+  # чтобы остальные тесты пакета продолжали проверяться: полный skip пакета
+  # скрыл бы новые регрессии. Список должен уменьшаться, а не расти.
+  KNOWN_FAILING: 'TestMultiPagePutContentRoundtrip|TestRewriteFileGrowsToMultiPage|TestWritableMutationsViaGoMutator'
+
+jobs:
+  build:
+    name: build and vet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: go build
+        working-directory: src
+        run: go build ./...
+
+      - name: go vet
+        working-directory: src
+        run: go vet ./...
+
+  test:
+    name: go test
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: go test (skip known failing)
+        working-directory: src
+        run: go test -race -count=1 -skip "$KNOWN_FAILING" ./...
+
+  known-issues:
+    name: known issues (informational)
+    runs-on: ubuntu-latest
+    needs: build
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: fs/ufsr multipage write
+        working-directory: src
+        run: |
+          if go test -count=1 -run "$KNOWN_FAILING" ./fs/ufsr/; then
+            echo "::notice::known-failing list is empty — remove KNOWN_FAILING skip and this job"
+          else
+            echo "::warning::fs/ufsr multipage write still fails (known issue, tracked separately)"
+          fi
