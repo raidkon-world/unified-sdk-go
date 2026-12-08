@@ -27,11 +27,10 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: src/go.mod
-          cache-dependency-path: src/go.sum
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: go build
-        working-directory: src
         run: go build ./...
 
       # go vet не включён в gate: он падает на предсуществующих предупреждениях
@@ -39,7 +38,6 @@ jobs:
       # stream/proxy.go, fs/ufsr/content_stream.go и др.). Это вопрос
       # дизайна контракта, а не регрессия сборки.
       - name: go vet (informational)
-        working-directory: src
         continue-on-error: true
         run: go vet ./...
 
@@ -52,11 +50,10 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: src/go.mod
-          cache-dependency-path: src/go.sum
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: go test (skip known failing)
-        working-directory: src
         run: go test -count=1 -skip "$KNOWN_FAILING" ./...
 
   # -race вскрывает предсуществующие гонки в тестовом коде (например
@@ -73,11 +70,10 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: src/go.mod
-          cache-dependency-path: src/go.sum
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: go test -race
-        working-directory: src
         run: |
           if go test -race -count=1 -skip "$KNOWN_FAILING" ./...; then
             echo "::notice::race detector is clean — promote this job into the gate"
@@ -96,11 +92,10 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: src/go.mod
-          cache-dependency-path: src/go.sum
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: fs/ufsr multipage write
-        working-directory: src
         run: |
           if go test -count=1 -run "$KNOWN_FAILING" ./fs/ufsr/; then
             echo "::notice::known-failing list is empty — remove KNOWN_FAILING skip and this job"

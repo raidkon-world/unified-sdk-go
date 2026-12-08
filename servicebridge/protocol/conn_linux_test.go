@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 // ReadEnvelope cannot receive SCM_RIGHTS; test low-level BLOB_FD send/recv.

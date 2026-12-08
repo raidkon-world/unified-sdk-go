@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"raidkon/unified/async"
-	"raidkon/unified/servicebridge/protocol"
-	"raidkon/unified/servicebridge"
+	"github.com/raidkon-world/unified-sdk-go/async"
+	"github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
+	"github.com/raidkon-world/unified-sdk-go/servicebridge"
 )
 
 func TestGoClientServerSendCall(t *testing.T) {

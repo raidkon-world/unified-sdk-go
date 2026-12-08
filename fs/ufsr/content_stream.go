@@ -4,7 +4,7 @@ import (
 	"strings"
 	"sync"
 
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 type contentStream struct {

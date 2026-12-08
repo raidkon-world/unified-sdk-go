@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/vmihailenco/msgpack/v5"
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 type rwcTimeout struct {

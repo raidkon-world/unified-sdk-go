@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"raidkon/unified/servicebridge/protocol"
+	"github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
 )
 
 type peerConn struct {

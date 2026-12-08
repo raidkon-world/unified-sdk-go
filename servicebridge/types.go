@@ -3,7 +3,7 @@ package servicebridge
 import (
 	"sync"
 
-	"raidkon/unified/servicebridge/protocol"
+	"github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
 )
 
 // Data is an alias for protocol.Data.

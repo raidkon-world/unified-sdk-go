@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 type ExecuteMode int

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	ufs "raidkon/unified/fs"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
 )
 
 // PackRegistry builds a UFSR 0.0.1 image from registry entries.

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ufs "raidkon/unified/fs"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
 )
 
 const defaultPHPFixture = "/var/www/zetep/zetep-workspace/server/module-data-bridge/php-crypt/tests/glob/stub-ufsr/app.ufsr"

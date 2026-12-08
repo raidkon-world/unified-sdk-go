@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ufs "raidkon/unified/fs"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
 )
 
 func TestFromFileMissingImage(t *testing.T) {

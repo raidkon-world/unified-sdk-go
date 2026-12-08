@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"raidkon/unified/async"
-	"raidkon/unified/servicebridge/protocol"
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/async"
+	"github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 type rwcOK struct{}

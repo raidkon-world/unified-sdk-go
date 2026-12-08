@@ -1,4 +1,4 @@
-module raidkon/unified
+module github.com/raidkon-world/unified-sdk-go
 
 go 1.22
 

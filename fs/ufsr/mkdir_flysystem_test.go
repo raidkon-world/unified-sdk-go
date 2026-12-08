@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	ufs "raidkon/unified/fs"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
 )
 
 const flysystemFixture = "/var/www/zetep/zetep-workspace/server/module-data-bridge/php-crypt/tests/flysystem/stub-ufsr-prebin/app.ufsr"

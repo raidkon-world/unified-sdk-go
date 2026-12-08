@@ -1,6 +1,6 @@
 package fs
 
-import "raidkon/unified/stream"
+import "github.com/raidkon-world/unified-sdk-go/stream"
 
 type RegistryEntryType int
 

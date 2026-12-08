@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	ufs "raidkon/unified/fs"
-	"raidkon/unified/stream"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 const PackMount = packMount

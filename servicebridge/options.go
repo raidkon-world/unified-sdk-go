@@ -1,6 +1,6 @@
 package servicebridge
 
-import "raidkon/unified/stream"
+import "github.com/raidkon-world/unified-sdk-go/stream"
 
 // ServerOption configures NewServer.
 type ServerOption struct {

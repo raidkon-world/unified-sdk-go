@@ -3,7 +3,7 @@ package ufsr
 import (
 	"testing"
 
-	ufs "raidkon/unified/fs"
+	ufs "github.com/raidkon-world/unified-sdk-go/fs"
 )
 
 func TestOpenAppendCreatesAndAppends(t *testing.T) {

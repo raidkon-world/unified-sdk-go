@@ -7,7 +7,7 @@ import (
 	"strings"
 	"syscall"
 
-	"raidkon/unified/stream"
+	"github.com/raidkon-world/unified-sdk-go/stream"
 )
 
 type Path struct {
