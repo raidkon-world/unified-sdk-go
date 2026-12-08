@@ -8,14 +8,14 @@
 
 | Контракт | Import path | Статус |
 |----------|-------------|--------|
-| `fs` | `…/go/src/fs` | ✅ dispatch, native, registry |
-| `fs.ufsr` | `…/go/src/fs/ufsr` | ✅ read 0.0.1 + Go mutator (write) |
-| `serviceBridge` | `…/go/src/servicebridge` | ✅ |
-| `async` | `…/go/src/async` | ✅ |
-| `stream` | `…/go/src/stream` | ✅ incl. `SocketStream` |
-| `exec` | `…/go/src/exec` | ✅ incl. `ExecuteRegistry` |
+| `fs` | `…/go/fs` | ✅ dispatch, native, registry |
+| `fs.ufsr` | `…/go/fs/ufsr` | ✅ read 0.0.1 + Go mutator (write) |
+| `serviceBridge` | `…/go/servicebridge` | ✅ |
+| `async` | `…/go/async` | ✅ |
+| `stream` | `…/go/stream` | ✅ incl. `SocketStream` |
+| `exec` | `…/go/exec` | ✅ incl. `ExecuteRegistry` |
 
-Модуль: `raidkon/unified` ([`go.mod`](../go.mod)).
+Модуль: `github.com/raidkon-world/unified-sdk-go` ([`go.mod`](../go.mod)).
 
 ---
 
@@ -25,9 +25,9 @@
 
 ```go
 import (
-    "raidkon/unified/async"
-    "raidkon/unified/servicebridge"
-    "raidkon/unified/servicebridge/protocol"
+    "github.com/raidkon-world/unified-sdk-go/async"
+    "github.com/raidkon-world/unified-sdk-go/servicebridge"
+    "github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
 )
 
 server, _ := servicebridge.NewServer(servicebridge.ServerOption{Socket: "/run/app/service.sock"})
@@ -48,8 +48,8 @@ _ = err
 
 ```go
 import (
-    "raidkon/unified/fs"
-    "raidkon/unified/fs/ufsr"
+    "github.com/raidkon-world/unified-sdk-go/fs"
+    "github.com/raidkon-world/unified-sdk-go/fs/ufsr"
 )
 
 u, _ := ufsr.FromFile("/path/app.ufsr", ufsr.PackMount, false)

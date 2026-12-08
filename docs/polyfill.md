@@ -30,7 +30,7 @@ Service Bridge **не** обходит stream-слой прямым `net.Conn` �
 
 ---
 
-## `raidkon.unified/stream` → `src/stream/`
+## `raidkon.unified/stream` → `stream/`
 
 Контракт: [`../../../docs/stream/README.md`](../../../docs/stream/README.md).
 
@@ -53,7 +53,7 @@ Service Bridge **не** обходит stream-слой прямым `net.Conn` �
 func FromNetConn(c net.Conn, uri string) stream.Interface
 ```
 
-`protocol.Conn` принимает `stream.Interface`, а не `net.Conn` напрямую. Сегодня [`protocol/conn.go`](../src/servicebridge/protocol/conn.go) встраивает `net.Conn` — целевое состояние: зависимость только от `stream.Interface`.
+`protocol.Conn` принимает `stream.Interface`, а не `net.Conn` напрямую. Сегодня [`protocol/conn.go`](../servicebridge/protocol/conn.go) встраивает `net.Conn` — целевое состояние: зависимость только от `stream.Interface`.
 
 ### Адаптер `io.Reader`/`io.Writer` → `stream.Interface`
 
@@ -97,7 +97,7 @@ Go не имеет встроенного `CallPromiseInterface` с `cancel()`. 
 
 ---
 
-## `raidkon.unified/fs` → `src/fs/`
+## `raidkon.unified/fs` → `fs/`
 
 Контракт: [`../../../docs/fs/README.md`](../../../docs/fs/README.md).
 
@@ -125,7 +125,7 @@ func ResolvePresentPath(present string) (mount string, streamPath string, err er
 
 ---
 
-## `raidkon.unified/fs/ufsr` → `src/fs/ufsr/`
+## `raidkon.unified/fs/ufsr` → `fs/ufsr/`
 
 Контракт: [`../../../docs/ufsr/README.md`](../../../docs/ufsr/README.md).
 
@@ -143,7 +143,7 @@ func ResolvePresentPath(present string) (mount string, streamPath string, err er
 
 ---
 
-## `raidkon.unified/exec` → `src/exec/`
+## `raidkon.unified/exec` → `exec/`
 
 Контракт: [`../../../docs/exec/README.md`](../../../docs/exec/README.md).
 
@@ -182,9 +182,9 @@ Pipe FD маппятся в `stream.Interface` через `stream.FromReadWriteC
 
 ---
 
-## `src/deprecated/` — не shim
+## `deprecated/` — не shim
 
-Пакет [`deprecated`](../src/deprecated/) — **алиасы старых import path**, не адаптер к контракту. В целевой архитектуре **отсутствует**; см. [drop.md](drop.md).
+Пакет [`deprecated`](../deprecated/) — **алиасы старых import path**, не адаптер к контракту. В целевой архитектуре **отсутствует**; см. [drop.md](drop.md).
 
 ---
 

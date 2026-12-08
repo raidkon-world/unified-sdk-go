@@ -3,32 +3,30 @@
 Go-реализация контрактов `raidkon.unified`: socket bridge, service bridge, async, stream.
 Эталон контрактов — [`raidkon-world/unified-package`](https://github.com/raidkon-world/unified-package).
 
-**Версия:** см. [`VERSION`](VERSION) · **Модуль:** `raidkon/unified` · **Go:** 1.22+
+**Версия:** см. [`VERSION`](VERSION) · **Модуль:** `github.com/raidkon-world/unified-sdk-go` · **Go:** 1.22+
 
 ## Установка
 
 ```bash
-go get raidkon/unified/fs
-go get raidkon/unified/stream
-go get raidkon/unified/servicebridge
+go get github.com/raidkon-world/unified-sdk-go/fs
+go get github.com/raidkon-world/unified-sdk-go/stream
+go get github.com/raidkon-world/unified-sdk-go/servicebridge
 ```
 
 ## Структура
 
 ```text
-src/
-  async/           Promise / CallPromise контракты
-  exec/            потоковая работа с процессами
-  fs/              FS backend (UFSR)
-  servicebridge/   клиент/сервер поверх socket bridge
-  stream/          потоки байтов
-docs/              документация по разделам
+async/           Promise / CallPromise контракты
+exec/            потоковая работа с процессами
+fs/              FS backend (UFSR)
+servicebridge/   клиент/сервер поверх socket bridge
+stream/          потоки байтов
+docs/            документация по разделам
 ```
 
 ## Сборка и тесты
 
 ```bash
-cd src
 GOWORK=off go build ./...
 GOWORK=off go test ./...
 ```

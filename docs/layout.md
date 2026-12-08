@@ -10,10 +10,10 @@
 
 ```text
 go/
-├── go.mod / go.sum          # модуль raidkon/unified
+├── go.mod / go.sum          # модуль github.com/raidkon-world/unified-sdk-go
 ├── README.md                # краткий entry point → go/docs/README.md
 ├── docs/                    # языковая документация (этот индекс)
-├── src/
+# пакеты в корне
 │   ├── servicebridge/       # raidkon.unified.serviceBridge
 │   │   ├── client.go
 │   │   ├── server.go
@@ -52,15 +52,15 @@ go/
 Модуль объявлен в [`go.mod`](../go.mod):
 
 ```text
-module raidkon/unified
+module github.com/raidkon-world/unified-sdk-go
 ```
 
 Типичные импорты (текущее состояние):
 
 ```go
 import (
-    "raidkon/unified/servicebridge"
-    "raidkon/unified/servicebridge/protocol"
+    "github.com/raidkon-world/unified-sdk-go/servicebridge"
+    "github.com/raidkon-world/unified-sdk-go/servicebridge/protocol"
 )
 ```
 
@@ -68,16 +68,16 @@ import (
 
 ```go
 import (
-    "raidkon/unified/async"
-    "raidkon/unified/stream"
-    "raidkon/unified/fs"
-    "raidkon/unified/fs/ufsr"
-    "raidkon/unified/exec"
-    "raidkon/unified/servicebridge"
+    "github.com/raidkon-world/unified-sdk-go/async"
+    "github.com/raidkon-world/unified-sdk-go/stream"
+    "github.com/raidkon-world/unified-sdk-go/fs"
+    "github.com/raidkon-world/unified-sdk-go/fs/ufsr"
+    "github.com/raidkon-world/unified-sdk-go/exec"
+    "github.com/raidkon-world/unified-sdk-go/servicebridge"
 )
 ```
 
-**Не импортировать** `src/deprecated` — пакет удалён; см. [drop.md](drop.md).
+**Не импортировать** `deprecated` — пакет удалён; см. [drop.md](drop.md).
 
 ### Зависимости
 
@@ -117,7 +117,7 @@ import (
 | Экспорт | Контрактные имена — PascalCase (`Send`, `Call`, целевые `Loop`, `OnEvent`) |
 | Ошибки | `errors.Is` / typed errors; цель — `ServiceBridgeError`, `CallRejectedError`, `FsError`, `ExecError` |
 | Goroutines | Client: `readLoop` в `NewClient`; Server: `acceptLoop` в `NewServer` (изменится с `Loop`) |
-| Тесты | `package servicebridge_test` для black-box ([`server_test.go`](../src/servicebridge/server_test.go)) |
+| Тесты | `package servicebridge_test` для black-box ([`server_test.go`](../servicebridge/server_test.go)) |
 
 ---
 
@@ -133,13 +133,13 @@ GOWORK=off go test ./...
 Только service bridge + protocol:
 
 ```bash
-GOWORK=off go test ./src/servicebridge/... ./src/servicebridge/protocol/...
+GOWORK=off go test ./servicebridge/... ./servicebridge/protocol/...
 ```
 
 С verbose и race (рекомендуется для protocol):
 
 ```bash
-GOWORK=off go test -race -v ./src/servicebridge/protocol/...
+GOWORK=off go test -race -v ./servicebridge/protocol/...
 ```
 
 ### Cross-language
@@ -156,7 +156,7 @@ GOWORK=off go test -v ./...
 ### Coverage
 
 ```bash
-GOWORK=off go test -coverprofile=coverage.out ./src/servicebridge/...
+GOWORK=off go test -coverprofile=coverage.out ./servicebridge/...
 go tool cover -html=coverage.out
 ```
 
