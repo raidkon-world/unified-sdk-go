@@ -107,3 +107,29 @@ jobs:
           else
             echo "::warning::fs/ufsr multipage write still fails (known issue, tracked separately)"
           fi
+
+  release:
+    name: publish to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: [test]
+    permissions:
+      contents: write
+    steps:
+      # Go-модуль распространяется исходниками: go get резолвит тег из VCS.
+      # Релиз фиксирует версию и changelog; архив исходников GitHub
+      # прикладывает сам. fetch-depth: 0 нужен для корректных release notes.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            Go SDK `raidkon-unified` версии из VERSION.
+
+            Установка:
+            ```
+            go get raidkon/unified@${{ github.ref_name }}
+            ```
