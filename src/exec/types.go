@@ -326,10 +326,21 @@ func runSpec(spec ExecuteSpec, option Option) ExecuteResponse {
 		defer cancel()
 	}
 	done := make(chan error, 1)
-	go func() { done <- cmd.Run() }()
+	// Start синхронно: он выставляет cmd.Process, а ветка таймаута ниже
+	// читает cmd.Process для Kill. Если запускать cmd.Run() целиком в
+	// горутине, чтение и запись cmd.Process идут одновременно — data race
+	// (ловится go test -race). Wait уводим в горутину, он безопасен.
+	if err := cmd.Start(); err != nil {
+		return ExecuteResponse{ExitCode: 1, Mode: option.Mode}
+	}
+	go func() { done <- cmd.Wait() }()
 	select {
 	case <-ctx.Done():
 		_ = cmd.Process.Kill()
+		// Дождаться Wait: иначе буферы stdout/stderr читаются, пока
+		// os/exec ещё пишет в них из горутины копирования — data race
+		// на bytes.Buffer (ловится go test -race).
+		<-done
 		return ExecuteResponse{ExitCode: 1, Stdout: stdoutBuf.String(), Stderr: stderrBuf.String(), Mode: option.Mode}
 	case err := <-done:
 		exitCode := 0
