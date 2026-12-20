@@ -25,6 +25,12 @@ func (this *Image) reloadFromDisk(sb *Superblock, clusters *ClustersBlock) error
 		return err
 	}
 	this.data = raw
+	if this.writable {
+		this.reserveCapacity(len(raw))
+	}
+	if err := this.reopenWritable(); err != nil {
+		return err
+	}
 	parsed, err := ReadSuperblock(this)
 	if err != nil {
 		return err
@@ -170,12 +176,14 @@ func writePackedImage(image *Image, clusters ClustersBlock, seed uint64, nodes m
 	if err := super.Write(image); err != nil {
 		return err
 	}
-	if len(image.data) > finalSize {
-		image.data = image.data[:finalSize]
+	if image.Size() > finalSize {
+		if err := image.Truncate(finalSize); err != nil {
+			return err
+		}
 	}
 	*sb = super
 	*outClusters = clusters
-	return os.WriteFile(image.path, image.data, 0o644)
+	return image.Sync()
 }
 
 func sortedPackPaths(nodes map[string]*packNode) []string {

@@ -38,6 +38,7 @@ func FromFile(path string, mount string, allowWrite bool) (*UfsrFs, error) {
 		indexTrusted: true,
 	}
 	if err := u.bootstrap(); err != nil {
+		_ = image.Close()
 		return nil, err
 	}
 	return u, nil

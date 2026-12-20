@@ -56,18 +56,68 @@ type Image struct {
 	path     string
 	data     []byte
 	writable bool
+	file     *os.File
 }
 
 func OpenImage(path string, writable bool) (*Image, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		if writable && os.IsNotExist(err) {
-			return &Image{path: path, data: nil, writable: true}, nil
+			img := &Image{path: path, data: nil, writable: true}
+			if err := img.openWritable(); err != nil {
+				return nil, err
+			}
+			return img, nil
 		}
 		return nil, err
 	}
-	cp := append([]byte(nil), raw...)
-	return &Image{path: path, data: cp, writable: writable}, nil
+	img := &Image{path: path, data: raw, writable: writable}
+	if writable {
+		img.reserveCapacity(len(raw))
+		if err := img.openWritable(); err != nil {
+			_ = img.Close()
+			return nil, err
+		}
+	}
+	return img, nil
+}
+
+// reserveCapacity оставляет запас ёмкости, чтобы первая же мутация не
+// копировала весь образ: на flysystem (599 МБ) такое копирование — ~530 мс.
+func (this *Image) reserveCapacity(size int) {
+	if size <= 0 || cap(this.data) >= size+size/4 {
+		return
+	}
+	newCap := size + size/4
+	if newCap < size+64*1024 {
+		newCap = size + 64*1024
+	}
+	buf := make([]byte, size, newCap)
+	copy(buf, this.data)
+	this.data = buf
+}
+
+func (this *Image) openWritable() error {
+	if this.file != nil {
+		return nil
+	}
+	f, err := os.OpenFile(this.path, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return err
+	}
+	this.file = f
+	return nil
+}
+
+// Close освобождает fd образа. Слой C держит fd открытым всё время жизни
+// образа, поэтому здесь он тоже закрывается только при явном Close.
+func (this *Image) Close() error {
+	if this.file == nil {
+		return nil
+	}
+	err := this.file.Close()
+	this.file = nil
+	return err
 }
 
 func (this *Image) Path() string     { return this.path }
@@ -85,18 +135,51 @@ func (this *Image) Read(offset int, length int) []byte {
 	return append([]byte(nil), this.data[offset:end]...)
 }
 
+// grow расширяет буфер, не копируя образ на каждый новый размер: раньше
+// Write и Truncate выделяли слайс ровно нужной длины, поэтому каждая
+// мутация копировала весь образ (замер на 599 МБ — ~530 мс).
+func (this *Image) grow(need int) {
+	if need <= len(this.data) {
+		return
+	}
+	if need <= cap(this.data) {
+		old := len(this.data)
+		this.data = this.data[:need]
+		clear(this.data[old:])
+		return
+	}
+	newCap := need + need/4
+	if newCap < need+64*1024 {
+		newCap = need + 64*1024
+	}
+	grown := make([]byte, need, newCap)
+	copy(grown, this.data)
+	this.data = grown
+}
+
 func (this *Image) Write(offset int, bytes []byte) error {
 	if !this.writable {
 		return fmt.Errorf("image is read-only")
 	}
 	need := offset + len(bytes)
-	if need > len(this.data) {
-		grown := make([]byte, need)
-		copy(grown, this.data)
-		this.data = grown
-	}
+	this.grow(need)
 	copy(this.data[offset:], bytes)
+	if this.file != nil {
+		if _, err := this.file.WriteAt(bytes, int64(offset)); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// reopenWritable переоткрывает fd по пути образа. Нужен после подмены файла
+// снаружи (PHP-упаковщик пишет образ сам): иначе pwrite уходит в старый inode.
+func (this *Image) reopenWritable() error {
+	if !this.writable {
+		return nil
+	}
+	_ = this.Close()
+	return this.openWritable()
 }
 
 func (this *Image) RefreshSize() int {
@@ -105,6 +188,10 @@ func (this *Image) RefreshSize() int {
 			raw, err := os.ReadFile(this.path)
 			if err == nil {
 				this.data = raw
+				if this.writable {
+					this.reserveCapacity(len(raw))
+				}
+				_ = this.reopenWritable()
 			}
 		}
 	}
@@ -115,21 +202,39 @@ func (this *Image) Truncate(size int) error {
 	if !this.writable {
 		return fmt.Errorf("image is read-only")
 	}
+	if size < 0 {
+		return fmt.Errorf("negative image size")
+	}
 	if size > len(this.data) {
-		grown := make([]byte, size)
-		copy(grown, this.data)
-		this.data = grown
+		this.grow(size)
 	} else {
 		this.data = this.data[:size]
+	}
+	if this.file != nil {
+		if err := this.file.Truncate(int64(size)); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
+// Sync сбрасывает на диск уже записанные страницы.
+//
+// Раньше Sync переписывал файл целиком через os.WriteFile: на образе
+// flysystem 599 МБ это ~550 мс на каждую мутацию, хотя менялось 2 КБ.
+// C-слой делает pwrite + fsync, поэтому здесь тот же контракт:
+// Write/Truncate пишут сразу в fd, Sync — только fsync.
 func (this *Image) Sync() error {
 	if !this.writable {
 		return nil
 	}
-	return os.WriteFile(this.path, this.data, 0o644)
+	if this.file == nil {
+		if this.path == "" {
+			return nil
+		}
+		return os.WriteFile(this.path, this.data, 0o644)
+	}
+	return this.file.Sync()
 }
 
 func ReadSuperblock(image *Image) (Superblock, error) {
