@@ -113,9 +113,9 @@ func ResolvePath(
 			if entry := hydrateFromChild(image, clusters, *viaIndex); entry != nil {
 				return entry
 			}
-		} else {
-			invalidateIndex(image, &sb, indexTrusted, allowWrite)
 		}
+		// Промах одного пути не должен снимать индекс со всего процесса:
+		// запись нового файла иначе возвращала каждый include к FindChild.
 	}
 
 	return resolveViaTree(image, sb, clusters, internalPath)

@@ -6,6 +6,44 @@ import (
 	"testing"
 )
 
+func TestOpenImageLazyDoesNotBufferWholeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "lazy.ufsr")
+	payload := make([]byte, 256*1024)
+	for i := range payload {
+		payload[i] = byte(i)
+	}
+	if err := os.WriteFile(path, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, writable := range []bool{false, true} {
+		img, err := OpenImage(path, writable)
+		if err != nil {
+			t.Fatalf("writable=%v: %v", writable, err)
+		}
+		if img.data != nil {
+			_ = img.Close()
+			t.Fatalf("writable=%v: image buffered into RAM, len=%d", writable, len(img.data))
+		}
+		if img.file == nil {
+			_ = img.Close()
+			t.Fatalf("writable=%v: missing file handle", writable)
+		}
+		if img.Size() != len(payload) {
+			_ = img.Close()
+			t.Fatalf("writable=%v: size=%d", writable, img.Size())
+		}
+		got := img.Read(100, 4)
+		if len(got) != 4 || got[0] != payload[100] || got[3] != payload[103] {
+			_ = img.Close()
+			t.Fatalf("writable=%v: read %v", writable, got)
+		}
+		if err := img.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestOpenImageWritableCreatesMissingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "new.ufsr")
 	img, err := OpenImage(path, true)
@@ -70,6 +108,7 @@ func TestImageWriteSyncPersistsWithoutChangingUntouchedBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer reopened.Close()
 	got := reopened.Read(10, 4)
 	if string(got) != "WXYZ" {
 		t.Fatalf("reopen mismatch: %q", got)
@@ -154,6 +193,7 @@ func TestImageReadOnlyGuards(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer img.Close()
 	if err := img.Write(0, []byte("x")); err == nil {
 		t.Fatal("write must fail on read-only image")
 	}
@@ -185,7 +225,6 @@ func TestImageReloadFromDiskReopensReplacedFile(t *testing.T) {
 	if err := img.reopenWritable(); err != nil {
 		t.Fatal(err)
 	}
-	img.data = []byte("new-image")
 	if err := img.Write(0, []byte("NEW")); err != nil {
 		t.Fatal(err)
 	}
@@ -210,6 +249,7 @@ func TestImageRefreshSizeReloadsWhenDiskGrows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer img.Close()
 	if err := os.WriteFile(path, []byte("abcd"), 0o644); err != nil {
 		t.Fatal(err)
 	}

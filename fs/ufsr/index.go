@@ -65,9 +65,57 @@ func indexDataByteOffset(image *Image, clusters ClustersBlock, indexPageOffset i
 }
 
 func ReadBucketAt(image *Image, clusters ClustersBlock, indexPageOffset int, bucketIndex int) (hash uint64, recordOffset int) {
-	abs := indexDataByteOffset(image, clusters, indexPageOffset, bucketIndex*bucketSize)
-	raw := image.Read(abs, bucketSize)
+	raw := readIndexBytes(image, clusters, indexPageOffset, bucketIndex*bucketSize, bucketSize)
+	if len(raw) < bucketSize {
+		return 0, 0
+	}
 	return u64le(raw, 0), int(u64le(raw, 8))
+}
+
+func readIndexBytes(image *Image, clusters ClustersBlock, indexPageOffset int, dataByteOffset int, length int) []byte {
+	first := ReadPage(image, clusters, indexPageOffset)
+	firstCap := indexFirstRegionBytes(first)
+	out := make([]byte, 0, length)
+	if dataByteOffset < firstCap {
+		take := firstCap - dataByteOffset
+		if take > length {
+			take = length
+		}
+		out = append(out, image.Read(first.ContentOffset+indexHeaderSize+dataByteOffset, take)...)
+		length -= take
+		dataByteOffset = 0
+		if length == 0 {
+			return out
+		}
+	} else {
+		dataByteOffset -= firstCap
+	}
+
+	contCap := first.PageSizeBytes - pageHeaderSize(pageTypeFile, clusters, true)
+	if contCap <= 0 {
+		return out
+	}
+	pageIndex := 1 + dataByteOffset/contCap
+	inPage := dataByteOffset % contCap
+	for length > 0 {
+		pageOffset := indexPageOffset + pageIndex*first.PageSizeBytes
+		page := ReadPage(image, clusters, pageOffset)
+		if !page.IsContinuation {
+			return out
+		}
+		take := page.ContentSize - inPage
+		if take > length {
+			take = length
+		}
+		if take <= 0 {
+			return out
+		}
+		out = append(out, image.Read(page.ContentOffset+inPage, take)...)
+		length -= take
+		pageIndex++
+		inPage = 0
+	}
+	return out
 }
 
 func FindRecordOffset(image *Image, clusters ClustersBlock, indexPageOffset int, hash uint64) *int {
@@ -102,6 +150,9 @@ func ReadIndexRecord(image *Image, recordOffset int) (IndexRecord, error) {
 	}
 	hash := u64le(prefix, 0)
 	pathSize := int(u64le(prefix, 8))
+	if pathSize < 0 || pathSize > 4096 {
+		return IndexRecord{}, fmt.Errorf("invalid index path size")
+	}
 	full := image.Read(recordOffset, 40+pathSize)
 	if len(full) < 40+pathSize {
 		return IndexRecord{}, fmt.Errorf("short index record body")

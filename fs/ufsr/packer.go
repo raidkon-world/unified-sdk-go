@@ -20,17 +20,15 @@ func PackRegistry(image *Image, registry ufs.RegistryFiles, sb *Superblock, clus
 }
 
 func (this *Image) reloadFromDisk(sb *Superblock, clusters *ClustersBlock) error {
-	raw, err := os.ReadFile(this.path)
-	if err != nil {
-		return err
-	}
-	this.data = raw
-	if this.writable {
-		this.reserveCapacity(len(raw))
-	}
+	this.data = nil
 	if err := this.reopenWritable(); err != nil {
 		return err
 	}
+	st, err := os.Stat(this.path)
+	if err != nil {
+		return err
+	}
+	this.size = st.Size()
 	parsed, err := ReadSuperblock(this)
 	if err != nil {
 		return err

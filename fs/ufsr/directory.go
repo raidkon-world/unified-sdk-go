@@ -89,9 +89,15 @@ type DirectoryHeader struct {
 func ReadDirectoryHeader(image *Image, clusters ClustersBlock, parentPageOffset int) DirectoryHeader {
 	page := ReadPage(image, clusters, parentPageOffset)
 	content := image.Read(page.ContentOffset, page.ContentSize)
+	if len(content) < 16 {
+		return DirectoryHeader{ChildrenStart: page.ContentOffset, EndOffset: page.ContentOffset}
+	}
 	parentPathSize := int(u64le(content, 0))
+	if parentPathSize < 0 || parentPathSize > 4096 || len(content) < 16+parentPathSize {
+		return DirectoryHeader{ChildrenStart: page.ContentOffset, EndOffset: page.ContentOffset}
+	}
 	parentPath := ""
-	if parentPathSize > 0 && len(content) >= 8+parentPathSize {
+	if parentPathSize > 0 {
 		parentPath = string(content[8 : 8+parentPathSize])
 	}
 	endOffset := int(u64le(content, 8+parentPathSize))

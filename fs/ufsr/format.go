@@ -28,12 +28,12 @@ const (
 )
 
 type Superblock struct {
-	RootPageOffset          uint64
-	IndexPageOffset         uint64
-	ClustersLength          uint64
-	FreeDirsClusterOffset   uint64
-	FreeFilesClusterOffset  uint64
-	Size                    uint64
+	RootPageOffset         uint64
+	IndexPageOffset        uint64
+	ClustersLength         uint64
+	FreeDirsClusterOffset  uint64
+	FreeFilesClusterOffset uint64
+	Size                   uint64
 }
 
 func (this Superblock) DataRegionStart() uint64 {
@@ -57,29 +57,37 @@ type Image struct {
 	data     []byte
 	writable bool
 	file     *os.File
+	// size — размер образа на диске. В ленивом режиме data пуст, и Size()
+	// берёт это поле: embedhost открывает бандл на каждый старт воркера, а
+	// os.ReadFile 1.4 GB плюс копия давали секунды и гигабайты RAM.
+	size int64
 }
 
 func OpenImage(path string, writable bool) (*Image, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		if writable && os.IsNotExist(err) {
-			img := &Image{path: path, data: nil, writable: true}
-			if err := img.openWritable(); err != nil {
-				return nil, err
-			}
-			return img, nil
-		}
-		return nil, err
-	}
-	img := &Image{path: path, data: raw, writable: writable}
 	if writable {
-		img.reserveCapacity(len(raw))
+		img := &Image{path: path, writable: true}
 		if err := img.openWritable(); err != nil {
+			return nil, err
+		}
+		st, err := img.file.Stat()
+		if err != nil {
 			_ = img.Close()
 			return nil, err
 		}
+		img.size = st.Size()
+		return img, nil
 	}
-	return img, nil
+
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	st, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return &Image{path: path, writable: false, file: f, size: st.Size()}, nil
 }
 
 // reserveCapacity оставляет запас ёмкости, чтобы первая же мутация не
@@ -120,19 +128,42 @@ func (this *Image) Close() error {
 	return err
 }
 
-func (this *Image) Path() string     { return this.path }
-func (this *Image) Size() int        { return len(this.data) }
-func (this *Image) Writable() bool   { return this.writable }
+func (this *Image) Path() string { return this.path }
+func (this *Image) Size() int {
+	if this.data != nil {
+		return len(this.data)
+	}
+	return int(this.size)
+}
+func (this *Image) Writable() bool { return this.writable }
 
 func (this *Image) Read(offset int, length int) []byte {
-	if length <= 0 || offset < 0 || offset >= len(this.data) {
+	if length <= 0 || offset < 0 {
 		return nil
 	}
-	end := offset + length
-	if end > len(this.data) {
-		end = len(this.data)
+	if this.data != nil {
+		if offset >= len(this.data) {
+			return nil
+		}
+		end := offset + length
+		if end > len(this.data) {
+			end = len(this.data)
+		}
+		return append([]byte(nil), this.data[offset:end]...)
 	}
-	return append([]byte(nil), this.data[offset:end]...)
+	if this.file == nil || int64(offset) >= this.size {
+		return nil
+	}
+	end := int64(offset) + int64(length)
+	if end > this.size {
+		end = this.size
+	}
+	buf := make([]byte, int(end)-offset)
+	got, err := this.file.ReadAt(buf, int64(offset))
+	if err != nil && got <= 0 {
+		return nil
+	}
+	return buf[:got]
 }
 
 // grow расширяет буфер, не копируя образ на каждый новый размер: раньше
@@ -162,11 +193,21 @@ func (this *Image) Write(offset int, bytes []byte) error {
 		return fmt.Errorf("image is read-only")
 	}
 	need := offset + len(bytes)
-	this.grow(need)
-	copy(this.data[offset:], bytes)
+	if need > this.Size() {
+		if err := this.Truncate(need); err != nil {
+			return err
+		}
+	}
+	if this.data != nil {
+		this.grow(need)
+		copy(this.data[offset:], bytes)
+	}
 	if this.file != nil {
 		if _, err := this.file.WriteAt(bytes, int64(offset)); err != nil {
 			return err
+		}
+		if int64(need) > this.size {
+			this.size = int64(need)
 		}
 	}
 	return nil
@@ -179,12 +220,21 @@ func (this *Image) reopenWritable() error {
 		return nil
 	}
 	_ = this.Close()
-	return this.openWritable()
+	if err := this.openWritable(); err != nil {
+		return err
+	}
+	st, err := this.file.Stat()
+	if err != nil {
+		return err
+	}
+	this.size = st.Size()
+	return nil
 }
 
 func (this *Image) RefreshSize() int {
 	if st, err := os.Stat(this.path); err == nil {
-		if int(st.Size()) != len(this.data) {
+		this.size = st.Size()
+		if this.data != nil && int(st.Size()) != len(this.data) {
 			raw, err := os.ReadFile(this.path)
 			if err == nil {
 				this.data = raw
@@ -195,7 +245,7 @@ func (this *Image) RefreshSize() int {
 			}
 		}
 	}
-	return len(this.data)
+	return this.Size()
 }
 
 func (this *Image) Truncate(size int) error {
@@ -205,16 +255,19 @@ func (this *Image) Truncate(size int) error {
 	if size < 0 {
 		return fmt.Errorf("negative image size")
 	}
-	if size > len(this.data) {
-		this.grow(size)
-	} else {
-		this.data = this.data[:size]
+	if this.data != nil {
+		if size > len(this.data) {
+			this.grow(size)
+		} else {
+			this.data = this.data[:size]
+		}
 	}
 	if this.file != nil {
 		if err := this.file.Truncate(int64(size)); err != nil {
 			return err
 		}
 	}
+	this.size = int64(size)
 	return nil
 }
 
